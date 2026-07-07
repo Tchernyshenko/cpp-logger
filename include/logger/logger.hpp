@@ -47,25 +47,22 @@ public:
 
     // Переключение вывода в файл
     static void setOutputFile(const std::string& filename) {
-        std::scoped_lock<std::mutex> lock(config_mutex_);
+        std::scoped_lock<std::mutex> lock(io_mutex_);
 
-        // Закрываем старый файл, если был
         g_log_file.reset();
         g_log_file = std::make_unique<std::ofstream>(filename, std::ios::app);
 
         if (g_log_file->is_open()) {
             g_log_stream = g_log_file.get();
         } else {
-            // Если файл не открылся, возвращаем вывод в консоль и кидаем ошибку
             g_log_stream = &std::clog;
             std::cerr << "[LOGGER ERROR] Cannot open file: " << filename
                       << ". Reverting to console." << std::endl;
         }
     }
 
-    // Метод для возврата вывода в консоль
     static void setOutputConsole() {
-        std::scoped_lock<std::mutex> lock(config_mutex_);
+        std::scoped_lock<std::mutex> lock(io_mutex_);
         g_log_file.reset();
         g_log_stream = &std::clog;
     }
@@ -75,7 +72,7 @@ public:
             return;
         }
 
-        std::scoped_lock<std::mutex> lock(cout_mutex_);
+        std::scoped_lock<std::mutex> lock(io_mutex_);
 
         const char* level_str = " ";
         switch (level) {
@@ -93,17 +90,17 @@ public:
                 break;
         }
 
-        // Пишем в выбранный поток (файл или консоль)
         *g_log_stream << "[" << timestamp() << "] " << level_str << "[" << module
                       << "]: " << message << "\n";
 
-        // Важно: если пишем в файл, нужно сбрасывать буфер, чтобы видеть логи сразу
-        g_log_stream->flush();
+        // Сбрасываем буфер только на ERROR — критичные сообщения должны попасть на диск сразу.
+        if (level >= Level::ERROR) {
+            g_log_stream->flush();
+        }
     }
 
 private:
-    inline static std::mutex cout_mutex_;
-    inline static std::mutex config_mutex_;
+    inline static std::mutex io_mutex_;
 };
 
 // Макросы для удобства
