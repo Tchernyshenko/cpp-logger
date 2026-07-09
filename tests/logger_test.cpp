@@ -4,21 +4,21 @@
 #include <thread>
 
 void testLogLevels() {
-    // Тест 1: Проверка фильтрации уровней
+    // Test 1: level filtering.
     logger::Logger::setLevel(logger::Level::WARN);
 
-    // Эти не должны выводиться (но мы проверяем логику, а не вывод в консоль)
-    // В реальном тесте лучше перехватывать поток, но для примера проверяем атомику
+    // These would not be printed (logic check only, not console capture).
+    // A production test would intercept the stream; here we verify atomics.
     assert(logger::g_log_level.load() == logger::Level::WARN);
 
     logger::Logger::setLevel(logger::Level::DEBUG);
     assert(logger::g_log_level.load() == logger::Level::DEBUG);
 
-    std::cout << "✓ Тест уровней пройден" << std::endl;
+    std::cout << "✓ Level test passed" << std::endl;
 }
 
 void testThreadSafety() {
-    // Тест 2: Проверка потокобезопасности
+    // Test 2: thread safety.
     logger::Logger::setLevel(logger::Level::DEBUG);
 
     std::thread t1([]() {
@@ -36,13 +36,13 @@ void testThreadSafety() {
     t1.join();
     t2.join();
 
-    std::cout << "✓ Тест потокобезопасности пройден" << std::endl;
+    std::cout << "✓ Thread safety test passed" << std::endl;
 }
 
 int main() {
-    std::cout << "=== Запуск тестов логгера ===" << std::endl;
+    std::cout << "=== Running logger tests ===" << std::endl;
     testLogLevels();
     testThreadSafety();
-    std::cout << "=== Все тесты пройдены ===" << std::endl;
+    std::cout << "=== All tests passed ===" << std::endl;
     return 0;
 }

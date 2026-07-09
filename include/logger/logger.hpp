@@ -16,9 +16,9 @@ enum class Level : int { DEBUG = 0, INFO = 1, WARN = 2, ERROR = 3 };
 
 inline std::atomic<Level> g_log_level{Level::INFO};
 
-// Хранилище для потока вывода. По умолчанию указывает на clog (консоль)
+// Output stream storage. Defaults to clog (console).
 inline std::ostream* g_log_stream = &std::clog;
-// Умный указатель для хранения файла, если он открыт (чтобы автоматически закрыть)
+// Owns log file when open (RAII close on reset).
 inline std::unique_ptr<std::ofstream> g_log_file = nullptr;
 
 inline std::string timestamp() {
@@ -45,7 +45,7 @@ public:
         g_log_level.store(level);
     }
 
-    // Переключение вывода в файл
+    // Redirect output to a file.
     static void setOutputFile(const std::string& filename) {
         std::scoped_lock<std::mutex> lock(io_mutex_);
 
@@ -93,7 +93,7 @@ public:
         *g_log_stream << "[" << timestamp() << "] " << level_str << "[" << module
                       << "]: " << message << "\n";
 
-        // Сбрасываем буфер только на ERROR — критичные сообщения должны попасть на диск сразу.
+        // Flush only on ERROR so critical messages reach disk immediately.
         if (level >= Level::ERROR) {
             g_log_stream->flush();
         }
@@ -103,7 +103,7 @@ private:
     inline static std::mutex io_mutex_;
 };
 
-// Макросы для удобства
+// Convenience macros.
 #define SHOW_DEBUG(module, msg) logger::Logger::log(logger::Level::DEBUG, module, msg)
 #define SHOW_INFO(module, msg) logger::Logger::log(logger::Level::INFO, module, msg)
 #define SHOW_WARN(module, msg) logger::Logger::log(logger::Level::WARN, module, msg)
